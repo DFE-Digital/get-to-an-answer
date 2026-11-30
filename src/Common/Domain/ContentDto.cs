@@ -9,7 +9,9 @@ public class ContentDto
     public string? NoResultContent { get; set; }
 
     public string? ReferenceName { get; set; }
-    
+
+    public bool ShowResultsSummary { get; set; }
+
     public DateTime CreatedAt { get; set; }
     
     public DateTime UpdatedAt { get; set; }

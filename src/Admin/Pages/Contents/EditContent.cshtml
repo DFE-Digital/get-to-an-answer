@@ -2,6 +2,7 @@
 @addTagHelper *, Common
 @using Admin.Models
 @using Common.Models
+@using Admin.Pages.Contents
 @model Admin.Pages.Contents.EditContent
 
 @{
@@ -19,36 +20,13 @@
   @await Html.PartialAsync("_ErrorSummary")
 }
 
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h1 id="questionnaire-results-page-heading" class="govuk-heading-l govuk-!-margin-0">
-      <p id="current-questionnaire-title" class="govuk-caption-l">@Model.QuestionnaireTitle</p>
-      @ViewData["Title"]
-    </h1>
-    <div class="govuk-hint govuk-!-margin-bottom-8">
-      
-    </div>
-    <form method="post" accept-charset="UTF-8">
-      <input type="hidden" asp-for="@Model.BackLinkSlug" />
-      @await Html.PartialAsync("Shared/_ContentFormFields", new Admin.Models.ContentFormViewModel
-      {
-        ContentTitle = Model.ContentTitle,
-        ContentValue = Model.ContentValue,
-        NoResultContentValue = Model.NoResultContentValue,
-        ContentRefName = Model.ContentRefName
-      })
-
-      <div class="govuk-button-group">
-        <button id="save-and-continue" class="govuk-button" type="submit" formnovalidate="formnovalidate" data-module="govuk-button"
-                data-prevent-double-click="true" asp-page-handler="SaveContent">
-          Save and continue
-        </button>
-
-        <button id="remove-results-page" class="govuk-button govuk-button--warning" type="submit" formnovalidate="formnovalidate"
-                data-module="govuk-button"data-prevent-double-click="true" asp-page-handler="DeleteContent">
-          Delete result page
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+@await Html.PartialAsync("_ContentForm", new ContentFormModel(
+  Model.QuestionnaireTitle,
+  Model.BackLinkSlug,
+  Model.ContentTitle,
+  Model.ContentValue,
+  Model.ShowResultsSummary,
+  Model.ContentRefName,
+  "Include the ability for users to check their answers on the results page before continuing.",
+  "SaveContent",
+  true))

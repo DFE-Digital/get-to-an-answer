@@ -113,7 +113,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
         {
             logger.LogInformation("UpdateContent started ContentId={ContentId}", id);
 
-            if (request.Content == null && request.Title == null)
+            if (request.Content == null && request.Title == null && request.ShowResultsSummary == null)
             {
                 return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
                 {
@@ -135,6 +135,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
             answer.Title = request.Title ?? answer.Title;
             answer.NoResultContent = request.NoResultContent ?? answer.NoResultContent;
             answer.ReferenceName = request.ReferenceName ?? answer.ReferenceName;
+            answer.ShowResultsSummary = request.ShowResultsSummary ?? answer.ShowResultsSummary;
             answer.UpdatedAt = DateTime.UtcNow;
 
             await db.SaveChangesAsync();
@@ -190,6 +191,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
             Content = entity.Content,
             NoResultContent = entity.NoResultContent,
             ReferenceName = entity.ReferenceName,
+            ShowResultsSummary = entity.ShowResultsSummary,
             QuestionnaireId = entity.QuestionnaireId,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,

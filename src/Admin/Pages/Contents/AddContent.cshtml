@@ -1,5 +1,6 @@
 ﻿@page "/admin/questionnaires/{questionnaireId:guid}/contents/add"
 @addTagHelper *, Common
+@using Admin.Pages.Contents
 @model Admin.Pages.Contents.AddContent
 
 @{
@@ -17,29 +18,13 @@
   @await Html.PartialAsync("_ErrorSummary")
 }
 
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h1 id="questionnaire-results-page-heading" class="govuk-heading-l govuk-!-margin-0">
-      <p id="current-questionnaire-title" class="govuk-caption-l">@Model.QuestionnaireTitle</p>
-      @ViewData["Title"]
-    </h1>
-    <div class="govuk-hint govuk-!-margin-bottom-8">
-      
-    </div>
-    <form method="post" accept-charset="UTF-8">
-      <input type="hidden" asp-for="@Model.BackLinkSlug" />
-      @await Html.PartialAsync("Shared/_ContentFormFields", new Admin.Models.ContentFormViewModel
-      {
-        ContentTitle = Model.ContentTitle,
-        ContentValue = Model.ContentValue,
-        NoResultContentValue = Model.NoResultContentValue,
-        ContentRefName = Model.ContentRefName
-      })
-
-      <button id="save-and-continue" class="govuk-button" type="submit" formnovalidate="formnovalidate" data-module="govuk-button"
-              data-prevent-double-click="true" asp-page-handler="SaveAndContinue">
-        Save and continue
-      </button>
-    </form>
-  </div>
-</div>
+@await Html.PartialAsync("_ContentForm", new ContentFormModel(
+  Model.QuestionnaireTitle,
+  Model.BackLinkSlug,
+  Model.ContentTitle,
+  Model.ContentValue,
+  Model.ShowResultsSummary,
+  Model.ContentRefName,
+  "Include the ability for users to add their answers on the results page before continuing.",
+  "SaveAndContinue",
+  false))

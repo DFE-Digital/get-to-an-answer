@@ -28,6 +28,8 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
 
     [BindProperty] public string? ContentRefName { get; set; }
 
+    [BindProperty] public bool ShowResultsSummary { get; set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         BackLinkSlug = string.Format(Routes.AddAndEditResultPages, QuestionnaireId);
@@ -65,7 +67,8 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
                 Title = ContentTitle,
                 Content = ContentValue,
                 NoResultContent = NoResultContentValue,
-                ReferenceName = ContentRefName
+                ReferenceName = ContentRefName,
+                ShowResultsSummary = ShowResultsSummary
             });
             
             TempData[nameof(QuestionnaireState)] = JsonConvert.SerializeObject(new QuestionnaireState { JustUpdatedResultsPage = true, ResultsPageTitle = ContentTitle });
@@ -95,5 +98,6 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
         ContentValue = content.Content;
         NoResultContentValue = content.NoResultContent;
         ContentRefName = content.ReferenceName!;
+        ShowResultsSummary = content.ShowResultsSummary;
     }
 }

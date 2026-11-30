@@ -508,7 +508,8 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
             Content = contentEntity.Content,
             NoResultContent = contentEntity.NoResultContent,
             Title = contentEntity.Title,
-            ReferenceName = contentEntity.ReferenceName
+            ReferenceName = contentEntity.ReferenceName,
+            ShowResultsSummary = contentEntity.ShowResultsSummary
         });
     }
 
