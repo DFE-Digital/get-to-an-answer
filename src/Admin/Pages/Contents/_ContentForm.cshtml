@@ -94,7 +94,20 @@
                      value="@Model.ContentRefName"
                      govuk-error-for="@Model.ContentRefName"/>
       </govuk-form-group>
-
+    <!-- No result content -->
+    <govuk-form-group asp-for="@Model.NoResultContentValue">
+        <label class="govuk-label govuk-label--m" for="NoResultContentValue">
+            No result content (optional)
+        </label>
+        <div class="govuk-hint" id="NoResultContentValue-hint">
+            Shown instead of the main content when the No count is the majority for a voting questionnaire.
+        </div>
+        <textarea class="govuk-textarea"
+                    id="NoResultContentValue"
+                    rows="4"
+                    asp-for="NoResultContentValue"
+                    aria-describedby="NoResultContentValue-hint"></textarea>
+    </govuk-form-group>
       <div class="govuk-button-group">
         <button id="save-and-continue" class="govuk-button" type="submit" formnovalidate="formnovalidate" data-module="govuk-button"
                 data-prevent-double-click="true" asp-page-handler="@Model.SaveHandler">
