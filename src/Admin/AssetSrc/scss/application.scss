@@ -1098,10 +1098,11 @@ pre code {
     margin: 0;
     font: inherit;
     cursor: pointer;
-    text-decoration:underline;
-    text-decoration-thickness:max(1px, .0625rem);
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, .0625rem);
     text-underline-offset: .1578em;
-    background-color:white;
+    background-color: white;
+    color: var(--govuk-link-colour, #1a65a6);
 }
 .govuk-change-link:focus {
     color: #0b0c0c;
@@ -1114,3 +1115,14 @@ pre code {
     text-decoration-skip-ink: none;
 }
 
+@media (min-width: 40.0625em) {
+    .govuk-summary-list__key {
+        width: 40%;
+    }
+}
+
+.hide-row {
+    @include govuk-media-query($until: tablet) {
+        display: none !important;
+    }
+}
