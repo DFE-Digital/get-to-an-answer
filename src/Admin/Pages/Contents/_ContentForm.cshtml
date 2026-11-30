@@ -63,9 +63,9 @@
         </label>
         <div class="govuk-hint" id="ShowResultsSummary-hint">
           <p>@Model.ResultsSummaryHint</p>
-          <p>Learn more about <a href="https://design-system.service.gov.uk/patterns/check-answers/" target="_blank">check answers</a>.</p>
+                    <p>Learn more about <a href="https://design-system.service.gov.uk/patterns/check-answers/" target="_blank">check answers</a> (opens in a new tab).</p>
         </div>
-        <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+        <div class="govuk-checkboxes" data-module="govuk-checkboxes">
           <div class="govuk-checkboxes__item">
             <input class="govuk-checkboxes__input" id="ShowResultsSummary" name="ShowResultsSummary" type="checkbox" value="true" @(Model.ShowResultsSummary ? "checked" : "") />
             <label class="govuk-label govuk-checkboxes__label" for="ShowResultsSummary">Include check answers summary in the results page</label>
