@@ -239,6 +239,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
         ResultsSummaryRows = await BuildResultsSummaryRowsAsync();        
         Destination = destination;
         IsEmbedded = Embed;
+        Tally = destination.Type == DestinationType.CustomContent ? await GetVoteTallyFromHistoryAsync() : null;
         return Page();
     }
 

@@ -1,5 +1,5 @@
 import {AnswerBuilder} from '../builders/AnswerBuilder';
-import {AnswerDestinationType} from '../constants/test-data-constants'
+import {AnswerDestinationType, VoteValue} from '../constants/test-data-constants'
 import {JwtHelper} from "../helpers/JwtHelper";
 import {APIRequestContext, APIResponse} from "@playwright/test";
 import {parseBody} from "../helpers/ParseBody";
@@ -48,6 +48,7 @@ interface CreateAnswerRequest {
     priority?: number;
     destinationType?: AnswerDestinationType;
     destinationUrl?: string;
+    voteValue?: VoteValue;
 }
 
 export async function createSingleAnswer(
@@ -63,6 +64,7 @@ export async function createSingleAnswer(
         .withDestinationUrl(answerRequest.destinationUrl)
         .withDestinationType(answerRequest.destinationType)
         .withScore(answerRequest.priority)
+        .withVoteValue(answerRequest.voteValue)
         .build();
 
     const response = await request.post(`${BASE_URL}/api/answers`, {

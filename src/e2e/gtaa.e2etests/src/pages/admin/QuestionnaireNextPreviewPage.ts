@@ -29,7 +29,7 @@ export class QuestionnaireNextPreviewPage extends BasePage {
     readonly resultsPageDescription: Locator;
     readonly resultsSummary: Locator;
     readonly resultsSummaryRows: Locator;
-
+    readonly voteTally: Locator;
     // External link mode
     readonly externalLinkHiddenInput: Locator;
 
@@ -62,6 +62,7 @@ export class QuestionnaireNextPreviewPage extends BasePage {
         this.resultsPageDescription = this.page.locator('#results-page-details').first();
         this.resultsSummary = this.page.locator('dl.govuk-summary-list.summary-list-action');
         this.resultsSummaryRows = this.resultsSummary.locator('.govuk-summary-list__row');
+        this.voteTally = this.page.locator('#vote-tally');
     }
 
     // ===== Type detection helpers =====
@@ -150,8 +151,28 @@ export class QuestionnaireNextPreviewPage extends BasePage {
         await expect(this.resultsSummaryRows.first()).toContainText(answer);
     }
 
+    async assertResultsSummaryRowCount(count: number): Promise<void> {
+        await expect(this.resultsSummary).toBeVisible();
+        await expect(this.resultsSummaryRows).toHaveCount(count);
+    }
+
     async assertResultsSummaryNotVisible(): Promise<void> {
         await expect(this.resultsSummary).toHaveCount(0);
+    }
+
+    async assertVoteTally(yes: number, no: number): Promise<void> {
+        await expect(this.voteTally, '❌ Vote tally missing').toBeVisible();
+        await expect(this.voteTally).toHaveText(`Yes: ${yes}, No: ${no}`);
+    }
+
+    async selectRadioOptionByLabel(label: string): Promise<void> {
+        const radio = this.singleSelectRadios
+            .locator('.govuk-radios__item')
+            .filter({hasText: label})
+            .locator('input.govuk-radios__input[type="radio"]');
+
+        await radio.check();
+        await expect(radio).toBeChecked();
     }
 
     async assertExternalLinkModeHasHiddenDestination(): Promise<void> {
