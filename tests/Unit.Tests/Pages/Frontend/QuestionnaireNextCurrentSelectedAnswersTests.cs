@@ -213,6 +213,76 @@ public class QuestionnaireNextCurrentSelectedAnswersTests
         _mockApiClient.Verify(x => x.GetPreviousState(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<string?>()), Times.Never);
     }    
 
+    [Fact]
+    public async Task Results_Summary_Excludes_Questions_From_Abandoned_Branch()
+    {
+        var questionnaireId = Guid.NewGuid();
+        var questionnaire = new QuestionnaireInfoDto { Id = questionnaireId, Slug = "test-questionnaire" };
+        var q1Id = Guid.NewGuid();
+        var q2Id = Guid.NewGuid();
+        var q3Id = Guid.NewGuid();
+        var q1Answer = new AnswerDto { Id = Guid.NewGuid(), QuestionId = q1Id, Content = "Q1 answer" };
+        var q2AnswerToQ3 = new AnswerDto { Id = Guid.NewGuid(), QuestionId = q2Id, Content = "Q2 answer to Q3" };
+        var q2AnswerToQ4 = new AnswerDto { Id = Guid.NewGuid(), QuestionId = q2Id, Content = "Q2 answer to Q4" };
+        var q3Answer = new AnswerDto { Id = Guid.NewGuid(), QuestionId = q3Id, Content = "Q3 answer" };
+        var q1 = new QuestionDto { Id = q1Id, Order = 1, Content = "Question 1", Type = QuestionType.SingleSelect, Answers = new List<AnswerDto> { q1Answer } };
+        var q2 = new QuestionDto { Id = q2Id, Order = 2, Content = "Question 2", Type = QuestionType.SingleSelect, Answers = new List<AnswerDto> { q2AnswerToQ3, q2AnswerToQ4 } };
+        var q3 = new QuestionDto { Id = q3Id, Order = 3, Content = "Question 3", Type = QuestionType.SingleSelect, Answers = new List<AnswerDto> { q3Answer } };
+        var questions = new[] { q1, q2, q3 }.ToDictionary(q => q.Id);
+
+        _mockApiClient
+            .Setup(x => x.GetLastPublishedQuestionnaireInfoAsync("test-questionnaire", It.IsAny<bool>()))
+            .ReturnsAsync(questionnaire);
+
+        _mockApiClient
+            .Setup(x => x.GetCurrentQuestion(questionnaireId, It.IsAny<Guid>(), It.IsAny<bool>()))
+            .ReturnsAsync((Guid _, Guid questionId, bool _) => questions[questionId]);
+
+        _mockApiClient
+            .Setup(x => x.GetNextState(questionnaireId, It.IsAny<GetNextStateRequest>(), It.IsAny<bool>()))
+            .ReturnsAsync((Guid _, GetNextStateRequest request, bool _) => request.SelectedAnswerIds[0] == q2AnswerToQ3.Id
+                ? new DestinationDto { Type = DestinationType.Question, Question = q3 }
+                : new DestinationDto { Type = DestinationType.CustomContent, ShowResultsSummary = true });
+
+        var history = string.Empty;
+        var selections = string.Empty;
+
+        async Task<QuestionnaireNext> Post(string button, QuestionDto current, Guid answer)
+        {
+            var page = CreatePostPage(
+                button,
+                new GetNextStateRequest
+                {
+                    CurrentQuestionId = current.Id,
+                    CurrentQuestionOrder = current.Order,
+                    SelectedAnswerIds = new List<Guid> { answer },
+                    ValidateAnswers = button == "continueButton"
+                },
+                history,
+                selections);
+
+            var result = await page.OnPost();
+            result.Should().BeOfType<PageResult>();
+
+            history = page.AnswerHistory ?? string.Empty;
+            selections = page.CurrentSelectedAnswers ?? string.Empty;
+            return page;
+        }
+
+        // Q1 -> Q2 -> Q3
+        await Post("continueButton", q1, q1Answer.Id);
+        var atQ3 = await Post("continueButton", q2, q2AnswerToQ3.Id);
+        atQ3.Destination.Question!.Id.Should().Be(q3.Id);
+
+        // Back from Q3 -> Q2, then take the other branch Q2 -> results summary
+        await Post("backButton", q3, q3Answer.Id);
+        var summary = await Post("continueButton", q2, q2AnswerToQ4.Id);
+
+        summary.Destination.Type.Should().Be(DestinationType.CustomContent);
+        summary.ResultsSummaryRows.Select(r => r.QuestionId).Should().Equal(q1.Id, q2.Id);
+        summary.ResultsSummaryRows[1].Answers.Should().BeEquivalentTo(new[] { q2AnswerToQ4.Content });
+    }
+
     private QuestionnaireNext CreatePostPage(
         string submitButton,
         GetNextStateRequest request,
