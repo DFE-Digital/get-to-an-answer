@@ -1,4 +1,4 @@
-import {QuestionType, AnswerDestinationType} from '../constants/test-data-constants'
+import {QuestionType, AnswerDestinationType, VoteValue} from '../constants/test-data-constants'
 
 export interface QuestionnaireModel {
     title:string;
@@ -31,4 +31,5 @@ export interface AnswerModel {
     destinationUrl: string;
     destinationType: AnswerDestinationType;
     priority: number;
+    voteValue?: VoteValue;
 }

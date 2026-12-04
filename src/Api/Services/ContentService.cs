@@ -36,6 +36,8 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
                 QuestionnaireId = request.QuestionnaireId,
                 Title = request.Title,
                 Content = request.Content,
+                SecondaryContent = request.SecondaryContent,
+                NoResultContent = request.NoResultContent,
                 ReferenceName = request.ReferenceName,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -112,7 +114,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
         {
             logger.LogInformation("UpdateContent started ContentId={ContentId}", id);
 
-            if (request.Content == null && request.Title == null && request.ShowResultsSummary == null)
+            if (request.Content == null && request.SecondaryContent == null && request.Title == null && request.ShowResultsSummary == null)
             {
                 return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
                 {
@@ -131,7 +133,9 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
                 return NotFound(ProblemTrace("We could not find that content", 404));
 
             answer.Content = request.Content ?? answer.Content;
+            answer.SecondaryContent = request.SecondaryContent;
             answer.Title = request.Title ?? answer.Title;
+            answer.NoResultContent = request.NoResultContent ?? answer.NoResultContent;
             answer.ReferenceName = request.ReferenceName ?? answer.ReferenceName;
             answer.ShowResultsSummary = request.ShowResultsSummary ?? answer.ShowResultsSummary;
             answer.UpdatedAt = DateTime.UtcNow;
@@ -187,6 +191,8 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
             Id = entity.Id,
             Title = entity.Title,
             Content = entity.Content,
+            SecondaryContent = entity.SecondaryContent,
+            NoResultContent = entity.NoResultContent,
             ReferenceName = entity.ReferenceName,
             ShowResultsSummary = entity.ShowResultsSummary,
             QuestionnaireId = entity.QuestionnaireId,

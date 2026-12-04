@@ -5,8 +5,10 @@ public record ContentFormModel(
     string? BackLinkSlug,
     string? ContentTitle,
     string? ContentValue,
+    string? SecondaryContentValue,
     bool ShowResultsSummary,
     string? ContentRefName,
     string ResultsSummaryHint,
     string SaveHandler,
-    bool ShowDelete);
+    bool ShowDelete,
+    string? NoResultContentValue);

@@ -22,7 +22,8 @@ public interface IQuestionnaireRunnerService
     Task<ServiceResult> GetInitialQuestion(Guid questionnaireId, bool isPreview = false);
     Task<ServiceResult> GetCurrentQuestion(Guid questionnaireId, Guid questionId, bool isPreview = false);
     Task<ServiceResult> GetLastQuestion(Guid questionnaireId, bool isPreview = false);
-    Task<ServiceResult> GetNextState(Guid questionnaireId, GetNextStateRequest request, bool isPreview = false);
+    Task<ServiceResult> GetNextState(Guid questionnaireId, GetNextStateRequest request, bool isPreview = false);   
+    Task<ServiceResult> GetVoteTally(Guid questionnaireId, List<Guid> answerIds);
     Task<ServiceResult> GetPreviousState(Guid questionnaireId, int currentQuestionOrder, bool isPreview = false, string? answerHistory = null);
 }
 
@@ -79,6 +80,35 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
         catch (Exception ex)
         {
             logger.LogError(ex, "GetLastPublishedQuestionnaireInfo failed SlugOrId={Slug}", questionnaireIdOrSlug);
+            return Problem(ProblemTrace("Something went wrong. Try again later.", 500));
+        }
+    }
+
+    public async Task<ServiceResult> GetVoteTally(Guid questionnaireId, List<Guid> answerIds)
+    {
+        try
+        {
+            logger.LogInformation("GetVoteTally started QuestionnaireId={QuestionnaireId}", questionnaireId);
+
+            var votes = await db.Answers
+                .Where(a => a.QuestionnaireId == questionnaireId
+                            && answerIds.Contains(a.Id)
+                            && !a.IsDeleted
+                            && a.VoteValue != null
+                            && a.Question != null
+                            && a.Question.Type == QuestionType.VoteValue)
+                .Select(a => a.VoteValue)
+                .ToListAsync();
+
+            return Ok(new VoteTally
+            {
+                Yes = votes.Count(v => v == VoteValue.Yes),
+                No = votes.Count(v => v == VoteValue.No)
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "GetVoteTally failed QuestionnaireId={QuestionnaireId}", questionnaireId);
             return Problem(ProblemTrace("Something went wrong. Try again later.", 500));
         }
     }
@@ -422,6 +452,7 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
             {
                 Type = DestinationType.InterimThenQuestion,
                 Content = contentEntity.Content,
+                SecondaryContent = contentEntity.SecondaryContent,
                 Title = contentEntity.Title,
                 Question = ToDestinationDto(questionEntity)?.Question,
                 ReferenceName = contentEntity.ReferenceName
@@ -481,6 +512,8 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
         {
             Type = DestinationType.CustomContent,
             Content = contentEntity.Content,
+            SecondaryContent = contentEntity.SecondaryContent,
+            NoResultContent = contentEntity.NoResultContent,
             Title = contentEntity.Title,
             ReferenceName = contentEntity.ReferenceName,
             ShowResultsSummary = contentEntity.ShowResultsSummary

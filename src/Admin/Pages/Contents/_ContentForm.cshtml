@@ -44,6 +44,32 @@
             <li class="govuk-hint">explain what the user’s results mean and what they might do next</li>
           </ul>
           <p>You can format your text using Markdown. For example, to add headings or links. To find out more, <a href="https://becoming-a-teacher.design-history.education.gov.uk/how-to/how-to-write-markdown/" target="_blank">read this guidance on how to write Markdown (opens in a new tab)</a>.</p>
+          <p>You can use following classes for styling in any markdown content on this site</p>
+            <details class="govuk-details">
+                <summary class="govuk-details__summary">
+                    <span class="govuk-details__summary-text">
+                        HTML classes
+                    </span>
+                </summary>
+                <div class="govuk-details__text">
+                         govuk-inset-text                           
+                </div>
+                <div class="govuk-details__text">
+                         govuk-button                          
+                </div>
+                <div class="govuk-details__text">
+                         govuk-details                         
+                </div>
+                <div class="govuk-details__text">
+                         govuk-details__summary                        
+                </div>
+                <div class="govuk-details__text">
+                            govuk-details__summary-text
+                </div>
+                <div class="govuk-details__text">
+                            govuk-details__text
+                </div>                       
+            </details>
         </div>
 
         <govuk-field-error asp-for="@Model.ContentValue" error-id="ContentValue-error">
@@ -54,7 +80,7 @@
                   rows="4"
                   asp-for="ContentValue"
                   aria-describedby="ContentValue-hint"></textarea>
-      </govuk-form-group>
+      </govuk-form-group>      
 
       <!-- Results summary -->
       <govuk-form-group asp-for="@Model.ShowResultsSummary">
@@ -72,6 +98,25 @@
           </div>
         </div>
       </govuk-form-group>
+
+    <!-- Secondary content -->
+    <govuk-form-group asp-for="@Model.SecondaryContentValue">
+        <label class="govuk-label govuk-label--m" for="SecondaryContentValue">
+            Secondary content (optional)
+        </label>
+        <div class="govuk-hint" id="SecondaryContentValue-hint">
+            <p>Add any additional text to show at the bottom of the results page. You can format your text using Markdown.</p>
+        </div>
+
+        <govuk-field-error asp-for="@Model.SecondaryContentValue" error-id="SecondaryContentValue-error">
+        </govuk-field-error>
+
+        <textarea class="govuk-textarea"
+                    id="SecondaryContentValue"
+                    rows="4"
+                    asp-for="SecondaryContentValue"
+                    aria-describedby="SecondaryContentValue-hint"></textarea>
+    </govuk-form-group>
 
       <!-- Question text -->
       <govuk-form-group asp-for="@Model.ContentRefName">
@@ -94,7 +139,20 @@
                      value="@Model.ContentRefName"
                      govuk-error-for="@Model.ContentRefName"/>
       </govuk-form-group>
-
+    <!-- No result content -->
+    <govuk-form-group asp-for="@Model.NoResultContentValue">
+        <label class="govuk-label govuk-label--m" for="NoResultContentValue">
+            No result content (optional)
+        </label>
+        <div class="govuk-hint" id="NoResultContentValue-hint">
+            Shown instead of the main content when the No count is the majority for a voting questionnaire.
+        </div>
+        <textarea class="govuk-textarea"
+                    id="NoResultContentValue"
+                    rows="4"
+                    asp-for="NoResultContentValue"
+                    aria-describedby="NoResultContentValue-hint"></textarea>
+    </govuk-form-group>
       <div class="govuk-button-group">
         <button id="save-and-continue" class="govuk-button" type="submit" formnovalidate="formnovalidate" data-module="govuk-button"
                 data-prevent-double-click="true" asp-page-handler="@Model.SaveHandler">

@@ -16,6 +16,12 @@ public class CreateContentRequestDto
     [Required(ErrorMessage = "Enter some content")]
     [MaxLength(10000, ErrorMessage = "Content must be 10000 characters or fewer")]
     public required string Content { get; set; }
+
+    [MaxLength(10000, ErrorMessage = "Secondary content must be 10000 characters or fewer")]
+    public string? SecondaryContent { get; set; }
+
+    [MaxLength(10000, ErrorMessage = "No result content must be 10000 characters or fewer")]
+    public string? NoResultContent { get; set; }
     public string? ReferenceName { get; set; }
     public bool? ShowResultsSummary { get; set; }
 } 
