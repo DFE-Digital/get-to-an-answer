@@ -5,6 +5,7 @@ public record ContentFormModel(
     string? BackLinkSlug,
     string? ContentTitle,
     string? ContentValue,
+    string? SecondaryContentValue,
     bool ShowResultsSummary,
     string? ContentRefName,
     string ResultsSummaryHint,
