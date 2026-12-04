@@ -91,7 +91,12 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
             logger.LogInformation("GetVoteTally started QuestionnaireId={QuestionnaireId}", questionnaireId);
 
             var votes = await db.Answers
-                .Where(a => a.QuestionnaireId == questionnaireId && answerIds.Contains(a.Id) && !a.IsDeleted && a.VoteValue != null)
+                .Where(a => a.QuestionnaireId == questionnaireId
+                            && answerIds.Contains(a.Id)
+                            && !a.IsDeleted
+                            && a.VoteValue != null
+                            && a.Question != null
+                            && a.Question.Type == QuestionType.VoteValue)
                 .Select(a => a.VoteValue)
                 .ToListAsync();
 

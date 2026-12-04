@@ -61,7 +61,7 @@ export class QuestionnaireNextPreviewPage extends BasePage {
         this.resultsPageHeading = this.page.locator('#results-page-title');
         this.resultsPageDescription = this.page.locator('#results-page-details').first();
         this.resultsSummary = this.page.locator('dl.govuk-summary-list.summary-list-action');
-        this.resultsSummaryRows = this.resultsSummary.locator('.govuk-summary-list__row');
+        this.resultsSummaryRows = this.resultsSummary.locator('.govuk-summary-list__row:not(.hide-row)');
         this.voteTally = this.page.locator('#vote-tally');
     }
 
