@@ -224,6 +224,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
         ResultsSummaryRows = await BuildResultsSummaryRowsAsync();        
         Destination = destination;
         IsEmbedded = Embed;
+        NextStateRequest = new GetNextStateRequest();
         return Page();
     }
 
