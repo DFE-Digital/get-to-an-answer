@@ -1,11 +1,14 @@
 @using Common.Models.PageModels
 @model List<ResultsSummaryRow>
 
+
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full govuk-grid-column-two-thirds-from-desktop">
         <dl class="govuk-summary-list summary-list-action">
-            <dt class="govuk-summary-list__key hide-row summary-list__key">Question</dt>
-            <dt class="govuk-summary-list__key hide-row">Answer</dt>
+            <div class="govuk-summary-list__row hide-row">
+                <dt class="govuk-summary-list__key summary-list__key">Question</dt>
+                <dd class="govuk-summary-list__value govuk-!-font-weight-bold">Answer</dd>
+            </div>
             @foreach (var row in Model)
             {
                 <div class="govuk-summary-list__row" style="border-bottom: 1px solid #b1b4b6;">

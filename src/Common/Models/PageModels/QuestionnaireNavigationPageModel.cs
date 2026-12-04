@@ -111,10 +111,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
                 destination.PreviouslySelectedAnswerIds = AnswerHistoryHelper.GetSelectedAnswers(CurrentSelectedAnswers, destination.Question.Id);
 
             if (destination is { Type: DestinationType.CustomContent, ShowResultsSummary: true } or {Type: DestinationType.ExternalLink })
-                return await ShowResultsSummaryAsync(destination);
-
-            if (!Embed && destination is { Type: DestinationType.ExternalLink, Content: not null })
-                return HandleExternalLinkRedirect(destination.Content);
+                return await ShowResultsSummaryAsync(destination);            
 
             IsEmbedded = Embed;
             Destination = destination;            
@@ -240,6 +237,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
         Destination = destination;
         IsEmbedded = Embed;
         Tally = destination.Type == DestinationType.CustomContent ? await GetVoteTallyFromHistoryAsync() : null;
+        NextStateRequest = new GetNextStateRequest();
         return Page();
     }
 
@@ -249,7 +247,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
     private async Task<List<ResultsSummaryRow>> BuildResultsSummaryRowsAsync()
     {
         var rows = new List<ResultsSummaryRow>();
-        foreach (var questionId in AnswerHistoryHelper.GetAnsweredQuestionIds(CurrentSelectedAnswers))
+        foreach (var questionId in AnswerHistoryHelper.GetAnsweredQuestionIds(AnswerHistory))
         {
             var question = await ApiClient.GetCurrentQuestion(Questionnaire.Id, questionId, GetPreviewFlag());
             if (question == null)
@@ -327,18 +325,6 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
                     AnswerHistory = AnswerHistoryHelper.SaveAnswersToHistory(AnswerHistory, NextStateRequest.CurrentQuestionId, NextStateRequest.SelectedAnswerIds);
                     CurrentSelectedAnswers = AnswerHistoryHelper.UpsertAnswers(CurrentSelectedAnswers, NextStateRequest.CurrentQuestionId, NextStateRequest.SelectedAnswerIds);
                 }
-            }
-
-    /// <summary>
-    /// Handles external link redirects with protocol validation
-    /// </summary>
-    protected IActionResult HandleExternalLinkRedirect(string content)
-    {
-        var url = Uri.TryCreate(content, UriKind.Absolute, out var uri)
-            ? uri.ToString()
-            : "https://" + content;
-
-        return Redirect(url);
     }
 
     /// <summary>
