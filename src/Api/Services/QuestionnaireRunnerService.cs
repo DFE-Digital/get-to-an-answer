@@ -452,6 +452,7 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
             {
                 Type = DestinationType.InterimThenQuestion,
                 Content = contentEntity.Content,
+                SecondaryContent = contentEntity.SecondaryContent,
                 Title = contentEntity.Title,
                 Question = ToDestinationDto(questionEntity)?.Question,
                 ReferenceName = contentEntity.ReferenceName
@@ -511,6 +512,7 @@ public class QuestionnaireRunnerService(GetToAnAnswerDbContext db, ILogger<Quest
         {
             Type = DestinationType.CustomContent,
             Content = contentEntity.Content,
+            SecondaryContent = contentEntity.SecondaryContent,
             NoResultContent = contentEntity.NoResultContent,
             Title = contentEntity.Title,
             ReferenceName = contentEntity.ReferenceName,

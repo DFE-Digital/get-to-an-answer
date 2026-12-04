@@ -24,6 +24,8 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
     [Required(ErrorMessage = "Enter text for the main content to save")] 
     [BindProperty] public string ContentValue { get; set; } = string.Empty;
 
+    [BindProperty] public string? SecondaryContentValue { get; set; }
+
     [BindProperty] public string? NoResultContentValue { get; set; }
 
     [BindProperty] public string? ContentRefName { get; set; }
@@ -66,6 +68,7 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
             {
                 Title = ContentTitle,
                 Content = ContentValue,
+                SecondaryContent = SecondaryContentValue,
                 NoResultContent = NoResultContentValue,
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary
@@ -96,6 +99,7 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
     {
         ContentTitle = content.Title;
         ContentValue = content.Content;
+        SecondaryContentValue = content.SecondaryContent;
         NoResultContentValue = content.NoResultContent;
         ContentRefName = content.ReferenceName!;
         ShowResultsSummary = content.ShowResultsSummary;

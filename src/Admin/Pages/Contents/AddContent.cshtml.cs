@@ -23,6 +23,9 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
     [Required(ErrorMessage = "Enter text for the main content to save")] 
     public string ContentValue { get; set; } = "";
 
+    [BindProperty] 
+    public string? SecondaryContentValue { get; set; }
+
     [BindProperty]
     public string? NoResultContentValue { get; set; }
 
@@ -51,6 +54,7 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
                 QuestionnaireId = QuestionnaireId,
                 Title = ContentTitle,
                 Content = ContentValue,
+                SecondaryContent = SecondaryContentValue,
                 NoResultContent = NoResultContentValue,
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary

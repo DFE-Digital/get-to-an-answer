@@ -116,6 +116,10 @@ namespace Common.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<string>("SecondaryContent")
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("ShowResultsSummary")
                         .HasColumnType("bit");
 
