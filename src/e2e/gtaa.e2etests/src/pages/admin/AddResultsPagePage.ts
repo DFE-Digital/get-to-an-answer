@@ -15,6 +15,7 @@ export class AddResultsPagePage extends BasePage {
     private readonly resultsPageReferenceName: Locator;
     private readonly questionnaireTitleCaption: Locator;
     private readonly saveAndContinueButton: Locator;
+    private readonly showResultsSummaryCheckbox: Locator;
 
     private readonly errorSummary: Locator;
     private readonly errorList: Locator;
@@ -39,6 +40,7 @@ export class AddResultsPagePage extends BasePage {
         this.resultsPageTitleInput = this.form.locator('#ContentTitle');
         this.resultsPageDetailsText = this.form.locator('#ContentValue');
         this.resultsPageReferenceName = this.form.locator('#ContentRefName');
+        this.showResultsSummaryCheckbox = this.form.locator('#ShowResultsSummary');
 
         // Save button
         this.saveAndContinueButton = page.locator('#save-and-continue');
@@ -224,6 +226,11 @@ export class AddResultsPagePage extends BasePage {
     async enterInvalidResultsPageTitle(): Promise<void> {
         await this.resultsPageTitleInput.clear();
         await this.resultsPageTitleInput.fill(`${' '.repeat(10)}`);
+    }
+
+    async tickShowResultsSummary(): Promise<void> {
+        await this.showResultsSummaryCheckbox.check();
+        await expect(this.showResultsSummaryCheckbox, '❌ Show results summary checkbox not ticked').toBeChecked();
     }
 
     async clickSaveAndContinue(): Promise<void> {

@@ -40,6 +40,7 @@ interface CreateContentRequest {
     title?: string;
     content?: string;
     referenceName?: string;
+    showResultsSummary?: boolean;
 }
 
 export async function createContent(
@@ -54,6 +55,7 @@ export async function createContent(
             title: contentRequest.title,
             content: contentRequest.content,
             referenceName: contentRequest.referenceName,
+            showResultsSummary: contentRequest.showResultsSummary,
         },
         headers: {
             'Content-Type': 'application/json',

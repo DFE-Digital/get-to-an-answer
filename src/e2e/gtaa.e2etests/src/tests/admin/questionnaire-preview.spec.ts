@@ -2,6 +2,7 @@ import {APIResponse, expect, test} from '@playwright/test';
 import {JwtHelper} from '../../helpers/JwtHelper';
 import {
     goToDesignQuestionnairePageByUrl,
+    goToEditResultPagePageByUrl,
     goToQuestionnaireContributorsPageByUrl,
     goToQuestionnaireNextPreviewByUrl,
     goToQuestionnaireStartPreviewByUrl,
@@ -168,6 +169,93 @@ test.describe('Questionnaire preview run (start & next)', () => {
 
         // Results page is rendered properly
         await nextPreviewPage.assertResultsPage(content.title, content.content.replace(/\*\*markdown\*\*/g, 'markdown'));
+    });
+
+    test('Question preview – results summary is shown when enabled for the results page', async ({ page, request }) => {
+        const questionText = 'Summary preview question';
+        const answerText = 'Summary preview answer';
+        const { question, questionPostResponse } = await createQuestion(
+            request,
+            questionnaireId,
+            token,
+            questionText,
+            QuestionType.SingleSelect
+        );
+        expect200HttpStatusCode(questionPostResponse, 201);
+
+        const { content, response } = await createContent(request, {
+            questionnaireId,
+            title: 'Results summary preview',
+            content: 'Results summary preview content',
+            referenceName: 'results-summary-preview',
+            showResultsSummary: false,
+        }, token);
+        expect200HttpStatusCode(response, 201);
+
+        const { answerPostResponse } = await createSingleAnswer(request, {
+            questionId: question.id,
+            questionnaireId,
+            content: answerText,
+            destinationType: AnswerDestinationType.CustomContent,
+            destinationContentId: content.id,
+        }, token);
+        expect200HttpStatusCode(answerPostResponse, 201);
+
+        // Enable the results summary on the results page first
+        const editResultsPagePage = await goToEditResultPagePageByUrl(page, questionnaireId, content.id);
+        await editResultsPagePage.tickShowResultsSummary();
+        await editResultsPagePage.clickSaveAndContinue();
+
+        designQuestionnairePage = await goToDesignQuestionnairePageByUrl(page, questionnaireId);
+        const newPage = await designQuestionnairePage.openPreview();
+        nextPreviewPage = await QuestionnaireNextPreviewPage.create(newPage);
+        await nextPreviewPage.assertSingleSelectQuestion();
+        await nextPreviewPage.selectFirstRadioOption();
+        await nextPreviewPage.clickContinue();
+
+        await nextPreviewPage.assertResultsPage(content.title, content.content);
+        await nextPreviewPage.assertResultsSummary(questionText, answerText);
+    });
+
+    test('Question preview – results summary is hidden when disabled for the results page', async ({ page, request }) => {
+        const questionText = 'No summary preview question';
+        const answerText = 'No summary preview answer';
+        const { question, questionPostResponse } = await createQuestion(
+            request,
+            questionnaireId,
+            token,
+            questionText,
+            QuestionType.SingleSelect
+        );
+        expect200HttpStatusCode(questionPostResponse, 201);
+
+        const { content, response } = await createContent(request, {
+            questionnaireId,
+            title: 'No results summary preview',
+            content: 'No results summary preview content',
+            referenceName: 'no-results-summary-preview',
+            showResultsSummary: false,
+        }, token);
+        expect200HttpStatusCode(response, 201);
+
+        const { answerPostResponse } = await createSingleAnswer(request, {
+            questionId: question.id,
+            questionnaireId,
+            content: answerText,
+            destinationType: AnswerDestinationType.CustomContent,
+            destinationContentId: content.id,
+        }, token);
+        expect200HttpStatusCode(answerPostResponse, 201);
+
+        designQuestionnairePage = await goToDesignQuestionnairePageByUrl(page, questionnaireId);
+        const newPage = await designQuestionnairePage.openPreview();
+        nextPreviewPage = await QuestionnaireNextPreviewPage.create(newPage);
+        await nextPreviewPage.assertSingleSelectQuestion();
+        await nextPreviewPage.selectFirstRadioOption();
+        await nextPreviewPage.clickContinue();
+
+        await nextPreviewPage.assertResultsPage(content.title, content.content);
+        await nextPreviewPage.assertResultsSummaryNotVisible();
     });
 
     test('Question preview – multi-select question allows multiple choices and continues', async ({ page, request }) => {

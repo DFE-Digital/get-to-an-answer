@@ -27,6 +27,8 @@ export class QuestionnaireNextPreviewPage extends BasePage {
     readonly resultsPageFieldset: Locator;           // Fieldset when decorative image or embedded
     readonly resultsPageHeading: Locator;            // Inner H1 inside fieldset
     readonly resultsPageDescription: Locator;
+    readonly resultsSummary: Locator;
+    readonly resultsSummaryRows: Locator;
 
     // External link mode
     readonly externalLinkHiddenInput: Locator;
@@ -58,6 +60,8 @@ export class QuestionnaireNextPreviewPage extends BasePage {
         this.resultsPageFieldset = this.page.locator('fieldset.govuk-fieldset');
         this.resultsPageHeading = this.page.locator('#results-page-title');
         this.resultsPageDescription = this.page.locator('#results-page-details').first();
+        this.resultsSummary = this.page.locator('dl.govuk-summary-list.summary-list-action');
+        this.resultsSummaryRows = this.resultsSummary.locator('.govuk-summary-list__row:not(.hide-row)');
     }
 
     // ===== Type detection helpers =====
@@ -137,6 +141,17 @@ export class QuestionnaireNextPreviewPage extends BasePage {
         await expect(this.resultsPageDescription).toBeVisible();
         const text = (await this.resultsPageDescription.textContent())?.trim() ?? '';
         expect(text).toBe(description);
+    }
+
+    async assertResultsSummary(question: string, answer: string): Promise<void> {
+        await expect(this.resultsSummary).toBeVisible();
+        await expect(this.resultsSummaryRows).toHaveCount(1);
+        await expect(this.resultsSummaryRows.first()).toContainText(question);
+        await expect(this.resultsSummaryRows.first()).toContainText(answer);
+    }
+
+    async assertResultsSummaryNotVisible(): Promise<void> {
+        await expect(this.resultsSummary).toHaveCount(0);
     }
 
     async assertExternalLinkModeHasHiddenDestination(): Promise<void> {
