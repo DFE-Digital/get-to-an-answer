@@ -24,6 +24,9 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
     public string ContentValue { get; set; } = "";
 
     [BindProperty] 
+    public string? SecondaryContentValue { get; set; }
+
+    [BindProperty] 
     public string? ContentRefName { get; set; } = "";
 
     [BindProperty] 
@@ -48,6 +51,7 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
                 QuestionnaireId = QuestionnaireId,
                 Title = ContentTitle,
                 Content = ContentValue,
+                SecondaryContent = SecondaryContentValue,
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary
             });
