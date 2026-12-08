@@ -544,6 +544,7 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                 QuestionnaireId = cloneQuestionnaireId,
                 Title = content.Title,
                 Content = content.Content,
+                SecondaryContent = content.SecondaryContent,
                 ReferenceName = content.ReferenceName,
                 ShowResultsSummary = content.ShowResultsSummary,
                 CreatedBy = userId,
@@ -576,6 +577,7 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                 .Include(q => q.Questions.Where(a => !a.IsDeleted))
                 .ThenInclude(qq => qq.Answers.Where(a => !a.IsDeleted))
                 .Include(questionnaireEntity => questionnaireEntity.Contents.Where(c => !c.IsDeleted))
+                .AsSplitQuery()
                 .FirstOrDefaultAsync();
 
             if (questionnaire == null)
@@ -584,6 +586,16 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
             }
 
             var cloneQuestionnaire = CreateCopy(userId, request.Title, questionnaire);
+
+            foreach (var question in questionnaire.Questions)
+            {
+                if (question.Answers.Count == 0)
+                    return BadRequest(ProblemTrace($"The question \"{question.Content}\" has no answers. Add an answer in the original questionnaire and try again.", 400));
+            }
+
+            await using var transaction = db.Database.IsRelational()
+                ? await db.Database.BeginTransactionAsync()
+                : null;
 
             db.Questionnaires.Add(cloneQuestionnaire);
             await db.SaveChangesAsync();
@@ -611,6 +623,8 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                 contentOldToNewIds.Add(originalId, cloneContent.Id);
 
             var cloneAnswers = new List<AnswerEntity>();
+
+            var questionTitles = questionnaire.Questions.ToDictionary(q => q.Order, q => q.Content);
                 
             foreach (var (questionOrder, answers) in orderAnswers)
             {
@@ -625,7 +639,7 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                     {
                         if (!questionOldToNewIds.TryGetValue(destQuestionId, out var mappedDestinationQuestionId))
                         {
-                            return Problem(ProblemTrace($"The destination question {destQuestionId} does not exist",
+                            return Problem(ProblemTrace($"The answer \"{answer.Content}\" in the question \"{questionTitles[questionOrder]}\" links to a question that no longer exists in this questionnaire. Update this answer in the original questionnaire and try again.",
                                 500));
                         }
 
@@ -636,22 +650,26 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                     {
                         if (!contentOldToNewIds.TryGetValue(destContentId, out var mappedDestinationContentId))
                         {
-                            return Problem(ProblemTrace($"The destination results page {destContentId} does not exist",
+                            return Problem(ProblemTrace($"The answer \"{answer.Content}\" in the question \"{questionTitles[questionOrder]}\" links to a results page that no longer exists in this questionnaire. Update this answer in the original questionnaire and try again.",
                                 500));
                         }
 
                         newDestinationContentId = mappedDestinationContentId;
                     }
                     
-                    var cloneAnswer = CreateCopy(userId, cloneQuestionnaireId, cloneQuestionId, newDestinationQuestionId, newDestinationContentId, answer);
-                    
+                    AnswerEntity? cloneAnswer = null;
+                    cloneAnswer = CreateCopy(userId, cloneQuestionnaireId, cloneQuestionId, newDestinationQuestionId, newDestinationContentId, answer);
                     cloneAnswers.Add(cloneAnswer);
+                   
                 }
             }
             
             await db.Answers.AddRangeAsync(cloneAnswers);
             await db.SaveChangesAsync();
-            
+
+            if (transaction != null)
+                await transaction.CommitAsync();
+
             logger.LogInformation("CloneQuestionnaire succeeded OriginalId={OriginalId} NewId={NewId}", id, cloneQuestionnaireId);
             return Created(ToDto(cloneQuestionnaire));
         }

@@ -59,6 +59,12 @@ public class CloneQuestionnaire(IApiClient apiClient, ILogger<CloneQuestionnaire
 
             return Redirect(string.Format(Routes.QuestionnaireTrackById, cloneQuestionnaire.Id));
         }
+        catch (GetToAnAnswerApiException e) when (e.ProblemDetails?.Detail is not null)
+        {
+            logger.LogError(e, "Error copying the questionnaire. Error: {EMessage}", e.Message);
+            ModelState.AddModelError(string.Empty, e.ProblemDetails.Detail);
+            return Page();
+        }
         catch (Exception e)
         {
             logger.LogError(e, "Error copying the questionnaire. Error: {EMessage}", e.Message);

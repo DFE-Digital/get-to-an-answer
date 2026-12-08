@@ -217,7 +217,11 @@
         @if (Model.Destination.Type != DestinationType.CustomContent || Model.Destination.ShowResultsSummary)
         {
             @await Html.PartialAsync("_ResultsSummary", Model.ResultsSummaryRows)
-        }       
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Destination.SecondaryContent))
+        {
+          <div id="results-page-secondary-details">@(Html.Raw(GovUkMarkdown.ToGovUkHtml(Model.Destination.SecondaryContent)))</div>
+        }
         @foreach (var selectedAnswerId in Model.NextStateRequest.SelectedAnswerIds)
         {
             <input type="hidden" name="NextStateRequest.SelectedAnswerIds" value="@selectedAnswerId">

@@ -6,10 +6,13 @@ using Common.Domain;
 using Common.Domain.Request.Create;
 using Common.Enum;
 using Common.Helpers;
+using Common.Infrastructure.Persistence;
 using FluentAssertions;
 using Integration.Tests.Fake;
 using Integration.Tests.Fixture;
 using Integration.Tests.Util;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Integration.Tests.Questionnaire;
 
@@ -1668,6 +1671,109 @@ public class QuestionnaireTests(ApiFixture factory) :
             ans.Should().HaveCount(2);
             ans.Should().OnlyContain(a => a.QuestionnaireId == questionnaireId && a.QuestionId == oq.Id);
         }
+    }
+
+    [Fact(DisplayName = "Clone rejects question without answers and persists nothing")]
+    public async Task Clone_Rejects_Question_Without_Answers_And_Persists_Nothing()
+    {
+        var original = await Create<QuestionnaireDto>(new { title = "Original" });
+        await Create<QuestionDto>(new { questionnaireId = original.Id, content = "Unanswered", type = QuestionType.SingleSelect },
+            routePrefixOverride: "/api/questions");
+
+        var cloneTitle = $"Clone {Guid.NewGuid()}";
+        using var res = await Create(new { title = cloneTitle }, routePrefixOverride: $"/api/questionnaires/{original.Id}/clones");
+
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await GetProblemDetail(res)).Should().Be("The question \"Unanswered\" has no answers. Add an answer in the original questionnaire and try again.");
+        AssertCloneNotPersisted(original.Id, cloneTitle, questionCount: 1, contentCount: 0, answerCount: 0);
+    }
+
+    [Fact(DisplayName = "Clone rolls back when answer destination question is missing")]
+    public async Task Clone_Rolls_Back_When_Answer_Destination_Question_Is_Missing()
+    {
+        var original = await Create<QuestionnaireDto>(new { title = "Original" });
+        var questionA = await Create<QuestionDto>(new { questionnaireId = original.Id, content = "Question A", type = QuestionType.SingleSelect },
+            routePrefixOverride: "/api/questions");
+        var questionB = await Create<QuestionDto>(new { questionnaireId = original.Id, content = "Question B", type = QuestionType.SingleSelect },
+            routePrefixOverride: "/api/questions");
+        var answer = await Create<AnswerDto>(new
+        {
+            questionnaireId = original.Id,
+            questionId = questionA.Id,
+            content = "Answer",
+            priority = 1,
+            destinationType = DestinationType.ExternalLink,
+            destinationUrl = "https://www.gov.uk"
+        }, routePrefixOverride: "/api/answers");
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GetToAnAnswerDbContext>();
+            var dbAnswer = await db.Answers.SingleAsync(a => a.Id == answer.Id);
+            dbAnswer.DestinationQuestionId = questionB.Id;
+            var dbQuestionB = await db.Questions.SingleAsync(q => q.Id == questionB.Id);
+            dbQuestionB.IsDeleted = true;
+            await db.SaveChangesAsync();
+        }
+
+        var cloneTitle = $"Clone {Guid.NewGuid()}";
+        using var res = await Create(new { title = cloneTitle }, routePrefixOverride: $"/api/questionnaires/{original.Id}/clones");
+
+        (await GetProblemDetail(res)).Should().Be("The answer \"Answer\" in the question \"Question A\" links to a question that no longer exists in this questionnaire. Update this answer in the original questionnaire and try again.");
+        AssertCloneNotPersisted(original.Id, cloneTitle, questionCount: 2, contentCount: 0, answerCount: 1);
+    }
+
+    [Fact(DisplayName = "Clone rolls back when answer destination results page is missing")]
+    public async Task Clone_Rolls_Back_When_Answer_Destination_Content_Is_Missing()
+    {
+        var original = await Create<QuestionnaireDto>(new { title = "Original" });
+        var question = await Create<QuestionDto>(new { questionnaireId = original.Id, content = "Question A", type = QuestionType.SingleSelect },
+            routePrefixOverride: "/api/questions");
+        var answer = await Create<AnswerDto>(new
+        {
+            questionnaireId = original.Id,
+            questionId = question.Id,
+            content = "Answer",
+            priority = 1,
+            destinationType = DestinationType.ExternalLink,
+            destinationUrl = "https://www.gov.uk"
+        }, routePrefixOverride: "/api/answers");
+        var content = await Create<ContentDto>(new { questionnaireId = original.Id, title = "Result", content = "Result content" },
+            routePrefixOverride: "/api/contents");
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GetToAnAnswerDbContext>();
+            var dbAnswer = await db.Answers.SingleAsync(a => a.Id == answer.Id);
+            dbAnswer.DestinationContentId = content.Id;
+            var dbContent = await db.Contents.SingleAsync(c => c.Id == content.Id);
+            dbContent.IsDeleted = true;
+            await db.SaveChangesAsync();
+        }
+
+        var cloneTitle = $"Clone {Guid.NewGuid()}";
+        using var res = await Create(new { title = cloneTitle }, routePrefixOverride: $"/api/questionnaires/{original.Id}/clones");
+
+        (await GetProblemDetail(res)).Should().Be("The answer \"Answer\" in the question \"Question A\" links to a results page that no longer exists in this questionnaire. Update this answer in the original questionnaire and try again.");
+        AssertCloneNotPersisted(original.Id, cloneTitle, questionCount: 1, contentCount: 1, answerCount: 1);
+    }
+
+    private static async Task<string?> GetProblemDetail(HttpResponseMessage res)
+    {
+        var body = await res.Content.ReadAsStringAsync();
+        return JsonDocument.Parse(body).RootElement.GetProperty("detail").GetString();
+    }
+
+    private void AssertCloneNotPersisted(Guid originalId, string cloneTitle, int questionCount, int contentCount, int answerCount)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GetToAnAnswerDbContext>();
+
+        db.Questionnaires.Count(q => q.Title == cloneTitle).Should().Be(0);
+        db.Questionnaires.Count(q => q.Id == originalId).Should().Be(1);
+        db.Questions.Count(q => q.QuestionnaireId == originalId).Should().Be(questionCount);
+        db.Contents.Count(c => c.QuestionnaireId == originalId).Should().Be(contentCount);
+        db.Answers.Count(a => a.QuestionnaireId == originalId).Should().Be(answerCount);
     }
 
     #endregion

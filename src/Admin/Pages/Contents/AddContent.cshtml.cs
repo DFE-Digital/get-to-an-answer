@@ -23,6 +23,10 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
     [Required(ErrorMessage = "Enter text for the main content to save")] 
     public string ContentValue { get; set; } = "";
 
+    [BindProperty]
+    [MaxLength(10000, ErrorMessage = "Secondary content must be 10000 characters or fewer")]
+    public string? SecondaryContentValue { get; set; }
+
     [BindProperty] 
     public string? ContentRefName { get; set; } = "";
 
@@ -48,6 +52,7 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
                 QuestionnaireId = QuestionnaireId,
                 Title = ContentTitle,
                 Content = ContentValue,
+                SecondaryContent = SecondaryContentValue,
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary
             });

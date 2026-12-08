@@ -526,11 +526,13 @@ public class ContentTests(ApiFixture factory) :
 
         string id;
         const string originalDesc = "Original desc";
+        const string originalSecondaryContent = "Original secondary content";
         using (var postRes = await Create(new
                {
                    questionnaireId, 
                    title = "T0", 
                    content = originalDesc,
+                   secondaryContent = originalSecondaryContent,
                    referenceName = "Some reference name"
                }))
         {
@@ -547,8 +549,33 @@ public class ContentTests(ApiFixture factory) :
         var content = await GetById<ContentDto>(id);
         content.Title.Should().Be("T1");
         content.Content.Should().Be(originalDesc);
+        content.SecondaryContent.Should().Be(originalSecondaryContent);
         content.CreatedAt.Should().NotBe(default);
         content.UpdatedAt.Should().NotBe(default);
+    }
+
+    [Fact]
+    public async Task Update_Clear_SecondaryContent_Only()
+    {
+        var questionnaireId = await CreateQuestionnaire();
+        using var postRes = await Create(new
+        {
+            questionnaireId,
+            title = "T0",
+            content = "D0",
+            secondaryContent = "Secondary content",
+            referenceName = "Some reference name"
+        });
+        postRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = ExtractId(await postRes.Content.ReadAsStringAsync());
+
+        using var res = await UpdateById(id, new { clearSecondaryContent = true });
+
+        res.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var content = await GetById<ContentDto>(id);
+        content.Title.Should().Be("T0");
+        content.Content.Should().Be("D0");
+        content.SecondaryContent.Should().BeNull();
     }
 
     [Fact(DisplayName = "Update with missing content returns 400 Bad Request")]
