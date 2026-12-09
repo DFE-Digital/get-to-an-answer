@@ -20,9 +20,16 @@
                     var fieldId = BuildInputId(entry.Key);
                     var message = entry.Value?.Errors.First().ErrorMessage;
                     <li>
-                        <a class="govuk-link govuk-error-summary__link" href="#@fieldId">
+                        @if (string.IsNullOrEmpty(entry.Key))
+                        {
                             @message
-                        </a>
+                        }
+                        else
+                        {
+                            <a class="govuk-link govuk-error-summary__link" href="#@fieldId">
+                                @message
+                            </a>
+                        }
                     </li>
                 }
             </ul>
