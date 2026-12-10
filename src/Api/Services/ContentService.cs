@@ -37,6 +37,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
                 Title = request.Title,
                 Content = request.Content,
                 SecondaryContent = request.SecondaryContent,
+                NoResultContent = request.NoResultContent,
                 ReferenceName = request.ReferenceName,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -113,7 +114,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
         {
             logger.LogInformation("UpdateContent started ContentId={ContentId}", id);
 
-            if (request.Content == null && request.SecondaryContent == null && !request.ClearSecondaryContent && request.Title == null && request.ShowResultsSummary == null)
+            if (request.Content == null && request.SecondaryContent == null && !request.ClearSecondaryContent && request.NoResultContent == null && !request.ClearNoResultContent && request.Title == null && request.ShowResultsSummary == null)
             {
                 return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
                 {
@@ -136,6 +137,10 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
                 answer.SecondaryContent = null;
             else if (request.SecondaryContent != null)
                 answer.SecondaryContent = request.SecondaryContent;
+            if (request.ClearNoResultContent)
+                answer.NoResultContent = null;
+            else if (request.NoResultContent != null)
+                answer.NoResultContent = request.NoResultContent;
             answer.Title = request.Title ?? answer.Title;
             answer.ReferenceName = request.ReferenceName ?? answer.ReferenceName;
             answer.ShowResultsSummary = request.ShowResultsSummary ?? answer.ShowResultsSummary;
@@ -193,6 +198,7 @@ public class ContentService(GetToAnAnswerDbContext db, ILogger<ContentService> l
             Title = entity.Title,
             Content = entity.Content,
             SecondaryContent = entity.SecondaryContent,
+            NoResultContent = entity.NoResultContent,
             ReferenceName = entity.ReferenceName,
             ShowResultsSummary = entity.ShowResultsSummary,
             QuestionnaireId = entity.QuestionnaireId,

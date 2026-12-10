@@ -37,15 +37,18 @@
       <input type="hidden" asp-for="@Model.BackLinkSlug" />
       <input name="returnUrl" type="hidden" value="@($"{Request.Path}{Request.QueryString}")"/>
 
-      <div class="govuk-body gtaa-add-edit-questions-page">
-        You can add these options individually below or
-        
-          @* TODO: Change this button to a link, so it can line wrap (same goes for the other button) *@
-          <button type="submit" asp-page-handler="RedirectToBulkEntry"
-                  class="govuk-button govuk-button--link govuk-!-margin-0">
-            enter all the options into one text box
-          </button>
-      </div>
+      @if (Model.QuestionType != QuestionType.VoteValue)
+      {
+        <div class="govuk-body gtaa-add-edit-questions-page">
+          You can add these options individually below or
+
+            @* TODO: Change this button to a link, so it can line wrap (same goes for the other button) *@
+            <button type="submit" asp-page-handler="RedirectToBulkEntry"
+                    class="govuk-button govuk-button--link govuk-!-margin-0">
+              enter all the options into one text box
+            </button>
+        </div>
+      }
 
       <h2 class="govuk-heading-m govuk-!-margin-top-6">Answer options</h2>
       
@@ -82,10 +85,13 @@
         </button>
 
         <input name="returnUrl" type="hidden" value="@($"{Request.Path}{Request.QueryString}")"/>
-        <button type="submit" asp-page-handler="RedirectToBulkEntry"
-                class="govuk-button govuk-button--link govuk-!-margin-left-4">
-          Enter all the options into one text box
-        </button>
+        @if (Model.QuestionType != QuestionType.VoteValue)
+        {
+          <button type="submit" asp-page-handler="RedirectToBulkEntry"
+                  class="govuk-button govuk-button--link govuk-!-margin-left-4">
+            Enter all the options into one text box
+          </button>
+        }
 
       </div>
 

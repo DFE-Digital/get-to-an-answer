@@ -24,6 +24,17 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
     [BindProperty] public string? CurrentSelectedAnswers { get; set; } = string.Empty; // Compact hex-encoded selected answers per question
     public required QuestionnaireInfoDto Questionnaire { get; set; }
     public required DestinationDto Destination { get; set; }
+    public VoteTally? Tally { get; set; }
+    public string? GetVoteResult()
+    {
+        if (Tally is null)
+            return null;
+
+        if (Tally.Yes > Tally.No)
+            return "Yes";
+
+        return "No";
+    }
     public List<ResultsSummaryRow> ResultsSummaryRows { get; set; } = new();
     
     [FromQuery(Name = "embed")] 
@@ -104,6 +115,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
 
             IsEmbedded = Embed;
             Destination = destination;            
+            Tally = destination.Type is DestinationType.CustomContent or DestinationType.InterimThenQuestion ? await GetVoteTallyFromHistoryAsync() : null;
             NextStateRequest = new GetNextStateRequest();
             return Page();
         }
@@ -224,6 +236,7 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
         ResultsSummaryRows = await BuildResultsSummaryRowsAsync();        
         Destination = destination;
         IsEmbedded = Embed;
+        Tally = destination.Type is DestinationType.CustomContent or DestinationType.InterimThenQuestion ? await GetVoteTallyFromHistoryAsync() : null;
         NextStateRequest = new GetNextStateRequest();
         return Page();
     }
@@ -332,6 +345,20 @@ public abstract class QuestionnaireNavigationPageModel : QuestionnairesPageModel
         NextStateRequest.CurrentQuestionOrder = previousDestination.Question?.Order ?? 0;
         NextStateRequest.SelectedAnswerIds = restoredAnswers;
     }    
+
+    /// <summary>
+    /// Flattens all selected answer IDs from the answer history and retrieves the Yes/No vote tally.
+    /// Returns null when no votes were counted so the tally and result are suppressed.
+    /// </summary>
+    protected async Task<VoteTally?> GetVoteTallyFromHistoryAsync()
+    {
+        var answerIds = AnswerHistoryHelper.GetAllAnswersFromHistory(AnswerHistory);
+        if (answerIds.Count == 0)
+            return null;
+
+        var tally = await ApiClient.GetVoteTallyAsync(Questionnaire.Id, answerIds, GetPreviewFlag());
+        return tally is { Yes: 0, No: 0 } ? null : tally;
+    }
 
     /// <summary>
     /// Gets the questionnaire based on route parameters.

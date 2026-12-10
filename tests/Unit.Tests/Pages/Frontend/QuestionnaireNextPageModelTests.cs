@@ -424,4 +424,126 @@ public class QuestionnaireNextPageModelTests
     }
 
     #endregion
+
+    #region Vote Result Content Selection Tests
+
+    [Theory]
+    [InlineData(3, 1, "Yes", "Yes content")]
+    [InlineData(1, 3, "No", "No content")]
+    [InlineData(2, 2, "No", "No content")]
+    [InlineData(0, 0, null, "Yes content")]
+    public async Task OnPost_CustomContent_Selects_Yes_Or_No_Content_From_Tally(int yes, int no, string? expectedResult, string expectedContent)
+    {
+        // Arrange
+        var questionnaireId = Guid.NewGuid();
+        var currentQuestionId = Guid.NewGuid();
+        var answerId = Guid.NewGuid();
+
+        var questionnaire = new QuestionnaireInfoDto { Id = questionnaireId, Slug = "test-questionnaire" };
+        var currentQuestion = new QuestionDto { Id = currentQuestionId, Order = 1, Type = QuestionType.SingleSelect };
+        var destination = new DestinationDto
+        {
+            Type = DestinationType.CustomContent,
+            Content = "Yes content",
+            NoResultContent = "No content"
+        };
+
+        _mockFormCollection.Setup(x => x[It.IsAny<string>()]).Returns("continueButton");
+        _pageModel.NextStateRequest = new GetNextStateRequest
+        {
+            CurrentQuestionId = currentQuestionId,
+            CurrentQuestionOrder = 1,
+            SelectedAnswerIds = new List<Guid> { answerId },
+            ValidateAnswers = true
+        };
+
+        _mockApiClient
+            .Setup(x => x.GetLastPublishedQuestionnaireInfoAsync("test-questionnaire"))
+            .ReturnsAsync(questionnaire);
+
+        _mockApiClient
+            .Setup(x => x.GetCurrentQuestion(questionnaireId, currentQuestionId))
+            .ReturnsAsync(currentQuestion);
+
+        _mockApiClient
+            .Setup(x => x.GetNextState(questionnaireId, It.IsAny<GetNextStateRequest>()))
+            .ReturnsAsync(destination);
+
+        _mockApiClient
+            .Setup(x => x.GetVoteTallyAsync(questionnaireId, It.IsAny<IEnumerable<Guid>>(), false))
+            .ReturnsAsync(new VoteTally { Yes = yes, No = no });
+
+        // Act
+        var result = await _pageModel.OnPost();
+
+        // Assert
+        result.Should().BeOfType<PageResult>();
+        _pageModel.GetVoteResult().Should().Be(expectedResult);
+
+        var shownContent = _pageModel.GetVoteResult() == "No" && _pageModel.Destination.NoResultContent is not null
+            ? _pageModel.Destination.NoResultContent
+            : _pageModel.Destination.Content;
+        shownContent.Should().Be(expectedContent);
+    }
+
+    [Theory]
+    [InlineData(3, 1, "Yes", "Yes content")]
+    [InlineData(1, 3, "No", "No content")]
+    [InlineData(2, 2, "No", "No content")]
+    [InlineData(0, 0, null, "Yes content")]
+    public async Task OnPost_InterimThenQuestion_Selects_Yes_Or_No_Content_From_Tally(int yes, int no, string? expectedResult, string expectedContent)
+    {
+        // Arrange
+        var questionnaireId = Guid.NewGuid();
+        var currentQuestionId = Guid.NewGuid();
+        var answerId = Guid.NewGuid();
+
+        var questionnaire = new QuestionnaireInfoDto { Id = questionnaireId, Slug = "test-questionnaire" };
+        var currentQuestion = new QuestionDto { Id = currentQuestionId, Order = 1, Type = QuestionType.SingleSelect };
+        var destination = new DestinationDto
+        {
+            Type = DestinationType.InterimThenQuestion,
+            Content = "Yes content",
+            NoResultContent = "No content"
+        };
+
+        _mockFormCollection.Setup(x => x[It.IsAny<string>()]).Returns("continueButton");
+        _pageModel.NextStateRequest = new GetNextStateRequest
+        {
+            CurrentQuestionId = currentQuestionId,
+            CurrentQuestionOrder = 1,
+            SelectedAnswerIds = new List<Guid> { answerId },
+            ValidateAnswers = true
+        };
+
+        _mockApiClient
+            .Setup(x => x.GetLastPublishedQuestionnaireInfoAsync("test-questionnaire"))
+            .ReturnsAsync(questionnaire);
+
+        _mockApiClient
+            .Setup(x => x.GetCurrentQuestion(questionnaireId, currentQuestionId))
+            .ReturnsAsync(currentQuestion);
+
+        _mockApiClient
+            .Setup(x => x.GetNextState(questionnaireId, It.IsAny<GetNextStateRequest>()))
+            .ReturnsAsync(destination);
+
+        _mockApiClient
+            .Setup(x => x.GetVoteTallyAsync(questionnaireId, It.IsAny<IEnumerable<Guid>>(), false))
+            .ReturnsAsync(new VoteTally { Yes = yes, No = no });
+
+        // Act
+        var result = await _pageModel.OnPost();
+
+        // Assert
+        result.Should().BeOfType<PageResult>();
+        _pageModel.GetVoteResult().Should().Be(expectedResult);
+
+        var shownContent = _pageModel.GetVoteResult() == "No" && _pageModel.Destination.NoResultContent is not null
+            ? _pageModel.Destination.NoResultContent
+            : _pageModel.Destination.Content;
+        shownContent.Should().Be(expectedContent);
+    }
+
+    #endregion
 }

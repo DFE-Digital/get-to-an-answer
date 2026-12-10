@@ -52,6 +52,8 @@ public class AnswerContent
     public Guid? DestinationQuestionId { get; set; }
     
     public Guid? DestinationContentId { get; set; }
+
+    public VoteValue? VoteValue { get; set; }
 }
 
 public class ContentContent
@@ -59,6 +61,7 @@ public class ContentContent
     public string? Title { get; set; }
     public string? Content { get; set; }
     public string? SecondaryContent { get; set; }
+    public string? NoResultContent { get; set; }
     public string? ReferenceName { get; set; }
     public bool ShowResultsSummary { get; set; }
 }

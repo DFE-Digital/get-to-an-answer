@@ -181,6 +181,13 @@ public class QuestionService(GetToAnAnswerDbContext db, ILogger<QuestionService>
             if (question == null)
                 return NotFound(ProblemTrace("We could not find that question", 404));
 
+            if (question.Type != QuestionType.VoteValue && request.Type == QuestionType.VoteValue &&
+                db.Answers.Any(a => a.QuestionId == id && !a.IsDeleted && a.VoteValue == null))
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["type"] = ["All answers must have a yes or no vote value before this question can be a yes or no question."]
+                }));
+
             question.Content = request.Content;
             question.Description = request.Description ?? question.Description;
             question.Type = request.Type ?? question.Type;

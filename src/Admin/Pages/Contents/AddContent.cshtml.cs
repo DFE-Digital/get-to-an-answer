@@ -24,6 +24,10 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
     public string ContentValue { get; set; } = "";
 
     [BindProperty]
+    [MaxLength(10000, ErrorMessage = "No result content must be 10000 characters or fewer")]
+    public string? NoResultContentValue { get; set; }
+
+    [BindProperty]
     [MaxLength(10000, ErrorMessage = "Secondary content must be 10000 characters or fewer")]
     public string? SecondaryContentValue { get; set; }
 
@@ -33,17 +37,23 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
     [BindProperty] 
     public bool ShowResultsSummary { get; set; }
 
-    public IActionResult OnGet()
+    public bool HasVoteValueQuestion { get; set; }
+
+    public async Task<IActionResult> OnGet()
     {
         BackLinkSlug = string.Format(Routes.AddAndEditResultPages, QuestionnaireId);
-        
+        await LoadHasVoteValueQuestionAsync();
+
         return Page();
     }
 
     public async Task<IActionResult> OnPost()
     {
         if (!ModelState.IsValid)
+        {
+            await LoadHasVoteValueQuestionAsync();
             return Page();
+        }
 
         try
         {
@@ -53,6 +63,7 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
                 Title = ContentTitle,
                 Content = ContentValue,
                 SecondaryContent = SecondaryContentValue,
+                NoResultContent = NoResultContentValue,                
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary
             });
@@ -66,5 +77,11 @@ public class AddContent(ILogger<AddContent> logger, IApiClient apiClient) : Base
             logger.LogError(e, "Error creating content for questionnaire {QuestionnaireId}", QuestionnaireId);
             return RedirectToErrorPage();
         }
+    }
+
+    private async Task LoadHasVoteValueQuestionAsync()
+    {
+        var questions = await apiClient.GetQuestionsAsync(QuestionnaireId);
+        HasVoteValueQuestion = questions.Any(q => q.Type == QuestionType.VoteValue);
     }
 }

@@ -10,4 +10,6 @@ public record ContentFormModel(
     string? ContentRefName,
     string ResultsSummaryHint,
     string SaveHandler,
-    bool ShowDelete);
+    bool ShowDelete,
+    string? NoResultContentValue,
+    bool HasVoteValueQuestion);

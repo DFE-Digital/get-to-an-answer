@@ -112,6 +112,9 @@ public class SecondaryContentTests
                 ReferenceName = "ref"
             });
 
+        _mockApiClient.Setup(x => x.GetQuestionsAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(new List<QuestionDto>());
+
         var pageModel = new EditContent(_mockApiClient.Object, _mockEditLogger.Object)
         {
             ContentId = contentId,

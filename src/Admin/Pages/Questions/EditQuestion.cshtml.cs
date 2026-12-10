@@ -88,13 +88,24 @@ public class EditQuestion(IApiClient apiClient, ILogger<EditQuestion> logger) : 
                 return Page();
             }
 
-            await apiClient.UpdateQuestionAsync(QuestionId, new UpdateQuestionRequestDto
+            try
             {
-                Content = QuestionContent,
-                Description = QuestionHintText ?? string.Empty,
-                Type = QuestionType,
-                ReferenceName = QuestionRefName
-            });
+                await apiClient.UpdateQuestionAsync(QuestionId, new UpdateQuestionRequestDto
+                {
+                    Content = QuestionContent,
+                    Description = QuestionHintText ?? string.Empty,
+                    Type = QuestionType,
+                    ReferenceName = QuestionRefName
+                });
+            }
+            catch (GetToAnAnswerApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                ModelState.AddModelError(nameof(QuestionType),
+                    "Assign a yes or no vote value to all answers before changing this question to a yes or no (vote) question");
+                QuestionSaved = false;
+                await GetAnswers();
+                return Page();
+            }
 
             var question = await GetQuestion();
 

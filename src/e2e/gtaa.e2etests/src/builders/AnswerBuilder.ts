@@ -1,5 +1,5 @@
 import type {AnswerModel} from '../models/api-models';
-import {AnswerDestinationType} from '../constants/test-data-constants';
+import {AnswerDestinationType, VoteValue} from '../constants/test-data-constants';
 
 export class AnswerBuilder {
     private _questionId: string;
@@ -11,6 +11,7 @@ export class AnswerBuilder {
     private _destinationQuestionId: string;
     private _destinationContentId: string;
     private _score: number;
+    private _voteValue?: VoteValue;
 
     constructor(questionId: string, questionnaireId: string) {
         const timestamp = Date.now();
@@ -66,6 +67,12 @@ export class AnswerBuilder {
         return this;
     }
 
+    withVoteValue(voteValue?: VoteValue) {
+        if (voteValue !== undefined)
+            this._voteValue = voteValue;
+        return this;
+    }
+
     build(): AnswerModel {
         const answer: AnswerModel = {
             questionId: this._questionId,
@@ -83,6 +90,9 @@ export class AnswerBuilder {
 
         if (this._destinationContentId && this._destinationContentId.trim() !== '') {
             answer.destinationContentId = this._destinationContentId;
+        }
+        if (this._voteValue !== undefined) {
+            answer.voteValue = this._voteValue;
         }
         return answer;
     }

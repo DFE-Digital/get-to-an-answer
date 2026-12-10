@@ -35,7 +35,7 @@
       <!-- Main content -->
       <govuk-form-group asp-for="@Model.ContentValue">
         <label class="govuk-label govuk-label--m" for="ContentValue">
-          Main content
+                    @(!Model.HasVoteValueQuestion ? "Main content" : "Content for Voting questionnaire when Yes count is majority")
         </label>
         <div class="govuk-hint" id="ContentValue-hint">
           <p>This content could:</p>
@@ -86,7 +86,28 @@
                   rows="4"
                   asp-for="ContentValue"
                   aria-describedby="ContentValue-hint"></textarea>
-      </govuk-form-group>      
+      </govuk-form-group> 
+        
+      @if (Model.HasVoteValueQuestion)
+      {
+        <!-- No result content -->
+        <govuk-form-group asp-for="@Model.NoResultContentValue">
+            <label class="govuk-label govuk-label--m" for="NoResultContentValue">
+                        Content for Voting questionnaire when No count is majority (optional)
+            </label>                    
+            <govuk-field-error asp-for="@Model.NoResultContentValue" error-id="NoResultContentValue-error">
+            </govuk-field-error>
+            <textarea class="govuk-textarea"
+                        id="NoResultContentValue"
+                        rows="4"
+                        asp-for="NoResultContentValue"
+                        aria-describedby="@(ViewData.ModelState[nameof(Model.NoResultContentValue)]?.Errors.Count > 0 ? "NoResultContentValue-error" : null)"></textarea>
+        </govuk-form-group>
+      }
+      else
+      {
+        <input type="hidden" asp-for="NoResultContentValue" />
+      }
 
       <!-- Results summary -->
       <govuk-form-group asp-for="@Model.ShowResultsSummary">
@@ -145,7 +166,7 @@
                      value="@Model.ContentRefName"
                      govuk-error-for="@Model.ContentRefName"/>
       </govuk-form-group>
-
+   
       <div class="govuk-button-group">
         <button id="save-and-continue" class="govuk-button" type="submit" formnovalidate="formnovalidate" data-module="govuk-button"
                 data-prevent-double-click="true" asp-page-handler="@Model.SaveHandler">

@@ -47,6 +47,12 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
                     ["questionId"] = ["The question must belong to the specified questionnaire."]
                 }));
 
+            if (question.Type == QuestionType.VoteValue && !IsValidVoteValue(request.VoteValue))
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["voteValue"] = ["Answers to a yes or no question must have a yes or no vote value."]
+                }));
+
             if (request.DestinationType != null && request.DestinationType != DestinationType.Auto)
             {
                 switch (request.DestinationType)
@@ -110,6 +116,7 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
                 DestinationQuestionId = request.DestinationQuestionId,
                 DestinationContentId = request.DestinationContentId,
                 DestinationType = request.DestinationType == DestinationType.Auto ? null : request.DestinationType,
+                VoteValue = request.VoteValue,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
@@ -198,48 +205,9 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
             if (answer == null)
                 return NotFound(ProblemTrace("We could not find that answer", 404));
 
-            switch (request.DestinationType)
-            {
-                case DestinationType.Question when request.DestinationQuestionId == null:
-                    return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
-                    {
-                        ["destinationQuestionId"] =
-                            ["The DestinationQuestionId field is required when DestinationType is Question."]
-                    }));
-                case DestinationType.ExternalLink when request.DestinationUrl == null:
-                    return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
-                    {
-                        ["destinationUrl"] =
-                            ["The DestinationUrl field is required when DestinationType is ExternalLink."]
-                    }));
-                case DestinationType.CustomContent when request.DestinationContentId == null:
-                    return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
-                    {
-                        ["destinationContentId"] =
-                            ["The DestinationContentId field is required when DestinationType is CustomContent."]
-                    }));
-            }
-
-            if (request is { DestinationType: DestinationType.Question, DestinationQuestionId: not null })
-            {
-                if (answer.QuestionId == request.DestinationQuestionId)
-                    return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
-                    {
-                        ["destinationQuestionId"] = ["You cannot branch to the same question."]
-                    }));
-
-                var isQuestionFromQuestionnaire = db.Questions.Any(q =>
-                    q.Id == request.DestinationQuestionId &&
-                    q.QuestionnaireId == answer.QuestionnaireId &&
-                    !q.IsDeleted);
-
-                if (!isQuestionFromQuestionnaire)
-                    return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
-                    {
-                        ["destinationQuestionId"] =
-                            ["The destination question must belong to the specified questionnaire."]
-                    }));
-            }
+            var validationResult = ValidateUpdateAnswerRequest(answer, request);
+            if (validationResult is not null)
+                return validationResult;
 
             answer.Content = request.Content;
             answer.Description = request.Description ?? answer.Description ?? string.Empty;
@@ -257,6 +225,7 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
             answer.DestinationQuestionId = request.DestinationQuestionId ?? answer.DestinationQuestionId;
             answer.DestinationContentId = request.DestinationContentId ?? answer.DestinationContentId;
             answer.Priority = request.Priority ?? answer.Priority;
+            answer.VoteValue = request.VoteValue ?? answer.VoteValue;
             answer.UpdatedAt = DateTime.UtcNow;
             
             preSaveAction?.Invoke(answer);
@@ -285,6 +254,7 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
                     Content = request.Content,
                     Description = request.Description,
                     DestinationType = request.DestinationType,
+                    VoteValue = request.VoteValue,
                     DestinationQuestionId = request.DestinationQuestionId,
                     DestinationContentId = request.DestinationContentId,
                     DestinationUrl = request.DestinationUrl,
@@ -305,6 +275,7 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
                     Content = request.Content,
                     Description = request.Description,
                     DestinationType = request.DestinationType,
+                    VoteValue = request.VoteValue,
                     DestinationQuestionId = request.DestinationQuestionId,
                     DestinationContentId = request.DestinationContentId,
                     DestinationUrl = request.DestinationUrl,
@@ -353,6 +324,67 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
         }
     }
 
+    private ServiceResult? ValidateUpdateAnswerRequest(AnswerEntity answer, UpdateAnswerRequestDto request)
+    {
+        switch (request.DestinationType)
+        {
+            case DestinationType.Question when request.DestinationQuestionId == null:
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["destinationQuestionId"] =
+                        ["The DestinationQuestionId field is required when DestinationType is Question."]
+                }));
+            case DestinationType.ExternalLink when request.DestinationUrl == null:
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["destinationUrl"] =
+                        ["The DestinationUrl field is required when DestinationType is ExternalLink."]
+                }));
+            case DestinationType.CustomContent when request.DestinationContentId == null:
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["destinationContentId"] =
+                        ["The DestinationContentId field is required when DestinationType is CustomContent."]
+                }));
+        }
+
+        if (request is { DestinationType: DestinationType.Question, DestinationQuestionId: not null })
+        {
+            if (answer.QuestionId == request.DestinationQuestionId)
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["destinationQuestionId"] = ["You cannot branch to the same question."]
+                }));
+
+            var isQuestionFromQuestionnaire = db.Questions.Any(q =>
+                q.Id == request.DestinationQuestionId &&
+                q.QuestionnaireId == answer.QuestionnaireId &&
+                !q.IsDeleted);
+
+            if (!isQuestionFromQuestionnaire)
+                return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+                {
+                    ["destinationQuestionId"] =
+                        ["The destination question must belong to the specified questionnaire."]
+                }));
+        }
+
+        var questionType = db.Questions
+            .Where(q => q.Id == answer.QuestionId)
+            .Select(q => q.Type)
+            .FirstOrDefault();
+
+        if (questionType == QuestionType.VoteValue && !IsValidVoteValue(request.VoteValue ?? answer.VoteValue))
+            return BadRequest(ValidationProblemTrace(new Dictionary<string, string[]>
+            {
+                ["voteValue"] = ["Answers to a yes or no question must have a yes or no vote value."]
+            }));
+
+        return null;
+    }
+
+    private static bool IsValidVoteValue(VoteValue? voteValue) => voteValue is { } value && Enum.IsDefined(value);
+
     private static AnswerDto EntityToDto(AnswerEntity entity)
     {
         return new AnswerDto
@@ -362,6 +394,7 @@ public class AnswerService(GetToAnAnswerDbContext db, ILogger<AnswerService> log
             Description = entity.Description,
             DestinationUrl = entity.DestinationUrl,
             DestinationType = entity.DestinationType,
+            VoteValue = entity.VoteValue,
             DestinationQuestionId = entity.DestinationQuestionId,
             DestinationContentId = entity.DestinationContentId,
             QuestionId = entity.QuestionId,
