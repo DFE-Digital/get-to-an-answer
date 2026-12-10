@@ -528,13 +528,13 @@ public class ContentTests(ApiFixture factory) :
         const string originalDesc = "Original desc";
         const string originalSecondaryContent = "Original secondary content";
         using (var postRes = await Create(new
-               {
-                   questionnaireId, 
-                   title = "T0", 
-                   content = originalDesc,
-                   secondaryContent = originalSecondaryContent,
-                   referenceName = "Some reference name"
-               }))
+        {
+            questionnaireId,
+            title = "T0",
+            content = originalDesc,
+            secondaryContent = originalSecondaryContent,
+            referenceName = "Some reference name"
+        }))
         {
             postRes.StatusCode.Should().Be(HttpStatusCode.Created);
             id = ExtractId(await postRes.Content.ReadAsStringAsync());
@@ -576,6 +576,54 @@ public class ContentTests(ApiFixture factory) :
         content.Title.Should().Be("T0");
         content.Content.Should().Be("D0");
         content.SecondaryContent.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Update_NoResultContent_Only_Sets_Value_And_Keeps_Other_Fields()
+    {
+        var questionnaireId = await CreateQuestionnaire();
+        using var postRes = await Create(new
+        {
+            questionnaireId,
+            title = "T0",
+            content = "D0",
+            secondaryContent = "Secondary content",
+            referenceName = "Some reference name"
+        });
+        postRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = ExtractId(await postRes.Content.ReadAsStringAsync());
+
+        using var res = await UpdateById(id, new { noResultContent = "No result content" });
+
+        res.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var content = await GetById<ContentDto>(id);
+        content.NoResultContent.Should().Be("No result content");
+        content.Title.Should().Be("T0");
+        content.Content.Should().Be("D0");
+        content.SecondaryContent.Should().Be("Secondary content");
+    }
+
+    [Fact]
+    public async Task Update_Clear_NoResultContent_Only()
+    {
+        var questionnaireId = await CreateQuestionnaire();
+        using var postRes = await Create(new
+        {
+            questionnaireId,
+            title = "T0",
+            content = "D0",
+            noResultContent = "No result content"
+        });
+        postRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = ExtractId(await postRes.Content.ReadAsStringAsync());
+
+        using var res = await UpdateById(id, new { clearNoResultContent = true });
+
+        res.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var content = await GetById<ContentDto>(id);
+        content.NoResultContent.Should().BeNull();
+        content.Title.Should().Be("T0");
+        content.Content.Should().Be("D0");
     }
 
     [Fact(DisplayName = "Update with missing content returns 400 Bad Request")]

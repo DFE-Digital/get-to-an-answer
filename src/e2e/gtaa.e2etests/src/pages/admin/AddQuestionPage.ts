@@ -9,7 +9,8 @@ type Mode = 'create' | 'update';
 export enum QuestionRadioLabel {
     SingleSelectShort = 'SingleSelect',
     SingleSelectLong = 'DropdownSelect',
-    MultiSelect = 'Multiselect'
+    MultiSelect = 'Multiselect',
+    VoteValue = 'VoteValue'
 }
 
 export class AddQuestionPage extends BasePage {
@@ -25,6 +26,7 @@ export class AddQuestionPage extends BasePage {
     private readonly typeSingleShort: Locator;
     private readonly typeSingleLong: Locator;
     private readonly typeMulti: Locator;
+    private readonly typeVoteValue: Locator;
     private readonly saveAndContinueButton: Locator;
     private readonly radios: Locator;
     private readonly radiosFormGroup: Locator;
@@ -74,6 +76,10 @@ export class AddQuestionPage extends BasePage {
 
         this.typeMulti = this.form
             .locator(`input[type="radio"][name="${this.radioName}"][value="${QuestionRadioLabel.MultiSelect}"]`)
+            .or(this.form.locator(`input[type="radio"][name="${this.radioName}"]`).nth(2));
+
+        this.typeVoteValue = this.form
+            .locator(`input[type="radio"][name="${this.radioName}"][value="${QuestionRadioLabel.VoteValue}"]`)
             .or(this.form.locator(`input[type="radio"][name="${this.radioName}"]`).last());
 
         // Save button
@@ -332,6 +338,9 @@ export class AddQuestionPage extends BasePage {
                 break;
             case QuestionRadioLabel.MultiSelect:
                 await this.typeMulti.check();
+                break;
+            case QuestionRadioLabel.VoteValue:
+                await this.typeVoteValue.check();
                 break;
         }
     }

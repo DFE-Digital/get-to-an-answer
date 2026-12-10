@@ -31,17 +31,17 @@ public static class GovUkMarkdown
         sanitizer.AllowedClasses.Add("govuk-details__summary");
         sanitizer.AllowedClasses.Add("govuk-details__summary-text");
         sanitizer.AllowedClasses.Add("govuk-details__text");
-       
+
 
         return sanitizer;
     }
     public static string ToGovUkHtml(string? markdown)
-    {   
+    {
         if (markdown == null)
             return string.Empty;
 
-        var html = Markdown.ToHtml(markdown ?? string.Empty, Pipeline);       
-        
+        var html = Markdown.ToHtml(markdown ?? string.Empty, Pipeline);
+
         // sanitize first
         var safe = Sanitizer.Sanitize(html);
 

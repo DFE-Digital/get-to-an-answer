@@ -2,7 +2,13 @@
 export enum QuestionType {
     SingleSelect = 1,
     MultiSelect = 2,
-    DropdownSelect = 3
+    DropdownSelect = 3,
+    VoteValue = 4
+}
+
+export enum VoteValue {
+    Yes = 1,
+    No = 2
 }
 
 export enum AnswerDestinationType {

@@ -326,6 +326,10 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
             {
                 if (question.Answers.Count == 0)
                     return BadRequest(ProblemTrace($"Question {question.Order} has no answers", 400));
+
+                if (question.Type == QuestionType.VoteValue &&
+                    question.Answers.Any(a => a.VoteValue is null || !Enum.IsDefined(a.VoteValue.Value)))
+                    return BadRequest(ProblemTrace($"Question {question.Order} has answers without a yes or no vote value", 400));
             }
             
             if (questionnaire.Status == EntityStatus.Published)
@@ -490,6 +494,7 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
             DestinationQuestionId = newDestinationQuestionId,
             DestinationContentId = newDestinationContentId,
             DestinationType = original.DestinationType,
+            VoteValue = original.VoteValue,
             Priority = original.Priority,
             CreatedBy = userId,
             CreatedAt = DateTime.UtcNow,
@@ -545,6 +550,7 @@ public class QuestionnaireService(GetToAnAnswerDbContext db, ILogger<Questionnai
                 Title = content.Title,
                 Content = content.Content,
                 SecondaryContent = content.SecondaryContent,
+                NoResultContent = content.NoResultContent,
                 ReferenceName = content.ReferenceName,
                 ShowResultsSummary = content.ShowResultsSummary,
                 CreatedBy = userId,

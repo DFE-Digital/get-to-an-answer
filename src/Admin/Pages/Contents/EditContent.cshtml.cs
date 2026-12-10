@@ -18,18 +18,23 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
     [FromRoute(Name = "questionnaireId")] public Guid QuestionnaireId { get; set; }
     [FromRoute(Name = "contentId")] public Guid ContentId { get; set; }
 
-    [Required(ErrorMessage = "Enter a title to save")] 
+    [Required(ErrorMessage = "Enter a title to save")]
     [BindProperty] public string ContentTitle { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Enter text for the main content to save")] 
+    [Required(ErrorMessage = "Enter text for the main content to save")]
     [BindProperty] public string ContentValue { get; set; } = string.Empty;
 
     [MaxLength(10000, ErrorMessage = "Secondary content must be 10000 characters or fewer")]
     [BindProperty] public string? SecondaryContentValue { get; set; }
 
+    [MaxLength(10000, ErrorMessage = "No result content must be 10000 characters or fewer")]
+    [BindProperty] public string? NoResultContentValue { get; set; }
+
     [BindProperty] public string? ContentRefName { get; set; }
 
     [BindProperty] public bool ShowResultsSummary { get; set; }
+
+    public bool HasVoteValueQuestion { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -46,6 +51,7 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
             }
 
             PopulateFields(content);
+            await LoadHasVoteValueQuestionAsync();
         }
         catch (Exception e)
         {
@@ -61,7 +67,10 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
         try
         {
             if (!ModelState.IsValid)
+            {
+                await LoadHasVoteValueQuestionAsync();
                 return Page();
+            }
 
             await apiClient.UpdateContentAsync(ContentId, new UpdateContentRequestDto
             {
@@ -69,12 +78,16 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
                 Content = ContentValue,
                 SecondaryContent = SecondaryContentValue,
                 ClearSecondaryContent = string.IsNullOrEmpty(SecondaryContentValue),
+                NoResultContent = NoResultContentValue,
+                ClearNoResultContent = HttpContext?.Request.HasFormContentType == true
+                    && Request.Form.ContainsKey(nameof(NoResultContentValue))
+                    && string.IsNullOrEmpty(NoResultContentValue),
                 ReferenceName = ContentRefName,
                 ShowResultsSummary = ShowResultsSummary
             });
-            
+
             TempData[nameof(QuestionnaireState)] = JsonConvert.SerializeObject(new QuestionnaireState { JustUpdatedResultsPage = true, ResultsPageTitle = ContentTitle });
-            
+
             return Redirect(string.Format(Routes.AddAndEditResultPages, QuestionnaireId));
         }
         catch (Exception e)
@@ -88,17 +101,24 @@ public class EditContent(IApiClient apiClient, ILogger<EditContent> logger) : Ba
     {
         TempData["ContentReferenceName"] = ContentRefName;
         TempData["ContentTitle"] = ContentTitle;
-        
+
         return Redirect(string.Format(Routes.ConfirmDeleteContent, QuestionnaireId, ContentId));
     }
-    
+
     private async Task<ContentDto?> GetContent() => await apiClient.GetContentAsync(ContentId);
+
+    private async Task LoadHasVoteValueQuestionAsync()
+    {
+        var questions = await apiClient.GetQuestionsAsync(QuestionnaireId);
+        HasVoteValueQuestion = questions.Any(q => q.Type == QuestionType.VoteValue);
+    }
 
     private void PopulateFields(ContentDto content)
     {
         ContentTitle = content.Title;
         ContentValue = content.Content;
         SecondaryContentValue = content.SecondaryContent;
+        NoResultContentValue = content.NoResultContent;
         ContentRefName = content.ReferenceName!;
         ShowResultsSummary = content.ShowResultsSummary;
     }

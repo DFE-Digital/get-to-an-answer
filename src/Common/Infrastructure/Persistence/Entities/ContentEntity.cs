@@ -29,6 +29,9 @@ public class ContentEntity
     [MaxLength(10000)]
     public string? SecondaryContent { get; set; }
 
+    [MaxLength(10000)]
+    public string? NoResultContent { get; set; }
+
     [Required]
     [MaxLength(500)]
     public string? CreatedBy { get; set; }

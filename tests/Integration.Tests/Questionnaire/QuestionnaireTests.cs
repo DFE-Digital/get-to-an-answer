@@ -1497,6 +1497,15 @@ public class QuestionnaireTests(ApiFixture factory) :
             originalId = ExtractId(await createRes.Content.ReadAsStringAsync());
         }
 
+        var questionBody = await (await Create(new { questionnaireId = originalId, content = "Vote?", type = QuestionType.VoteValue, order = 1 },
+            routePrefixOverride: "/api/questions")).Content.ReadAsStringAsync();
+        var questionId = ExtractId(questionBody);
+        using (var answerRes = await Create(new { questionnaireId = originalId, questionId, content = "Yes", priority = 1, voteValue = VoteValue.Yes },
+            routePrefixOverride: "/api/answers"))
+        {
+            answerRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
         // Act: clone it
         using var res = await Create(new { title = "Original Q" }, 
             routePrefixOverride: $"/api/questionnaires/{originalId}/clones");
@@ -1511,7 +1520,45 @@ public class QuestionnaireTests(ApiFixture factory) :
         cloned.Title.Should().Be("Original Q");
         cloned.Status.Should().Be(EntityStatus.Draft);
 
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GetToAnAnswerDbContext>();
+            var clonedAnswer = await db.Answers.SingleAsync(a => a.QuestionnaireId == cloned.Id);
+            clonedAnswer.VoteValue.Should().Be(VoteValue.Yes);
+        }
+
         AssertNoSensitiveUserData(responseBody);
+    }
+
+    [Fact(DisplayName = "Clone questionnaire copies content NoResultContent")]
+    public async Task Clone_Copies_Content_NoResultContent()
+    {
+        var original = await Create<QuestionnaireDto>(new { title = "Original Q", description = "D1" });
+        var originalId = original.Id;
+        using (var contentRes = await Create(new
+        {
+            questionnaireId = originalId,
+            title = "Result",
+            content = "Yes result",
+            noResultContent = "No result"
+        }, routePrefixOverride: "/api/contents"))
+        {
+            contentRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
+        using var res = await Create(new { title = "Original Q" },
+            routePrefixOverride: $"/api/questionnaires/{originalId}/clones");
+
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        var cloned = (await res.Content.ReadAsStringAsync()).Deserialize<QuestionnaireDto>();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GetToAnAnswerDbContext>();
+            var clonedContent = await db.Contents.SingleAsync(c => c.QuestionnaireId == cloned.Id);
+            clonedContent.NoResultContent.Should().Be("No result");
+            clonedContent.Content.Should().Be("Yes result");
+        }
     }
 
     [Fact(DisplayName = "Unauthorized user cannot clone questionnaire")]
@@ -1756,6 +1803,65 @@ public class QuestionnaireTests(ApiFixture factory) :
 
         (await GetProblemDetail(res)).Should().Be("The answer \"Answer\" in the question \"Question A\" links to a results page that no longer exists in this questionnaire. Update this answer in the original questionnaire and try again.");
         AssertCloneNotPersisted(original.Id, cloneTitle, questionCount: 1, contentCount: 1, answerCount: 1);
+    }
+
+    [Fact(DisplayName = "Next state: Interim then question destination returns NoResultContent")]
+    public async Task NextState_Interim_Then_Question_Returns_NoResultContent()
+    {
+        // Arrange
+        var questionnaire = await Create<QuestionnaireDto>(new { title = "Interim No Result", description = "Interim destination" });
+        var questionnaireId = questionnaire.Id;
+
+        var question1 = await Create<QuestionDto>(
+            new { questionnaireId, content = "Question 1?", type = QuestionType.SingleSelect, order = 1 },
+            routePrefixOverride: "/api/questions");
+        var question2 = await Create<QuestionDto>(
+            new { questionnaireId, content = "Question 2?", type = QuestionType.SingleSelect, order = 2 },
+            routePrefixOverride: "/api/questions");
+
+        var content = await Create<ContentDto>(
+            new { questionnaireId, title = "Interim result", content = "Yes content", noResultContent = "No content" },
+            routePrefixOverride: "/api/contents");
+
+        var answer = await Create<AnswerDto>(new
+        {
+            questionnaireId,
+            questionId = question1.Id,
+            content = "Answer 1",
+            priority = 1,
+            destinationType = DestinationType.InterimThenQuestion,
+            destinationContentId = content.Id,
+            destinationQuestionId = question2.Id
+        }, routePrefixOverride: "/api/answers");
+
+        // Act
+        var nextStateRequest = new
+        {
+            CurrentQuestionId = question1.Id,
+            CurrentQuestionOrder = 1,
+            SelectedAnswerIds = new[] { answer.Id },
+            ValidateAnswers = true
+        };
+
+        using var nextResponse = new HttpRequestMessage(HttpMethod.Post,
+            Client.BaseAddress + $"api/questionnaires/{questionnaireId}/next-state?preview=true")
+        {
+            Content = new StringContent(
+                JsonSerializer.Serialize(nextStateRequest, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+                Encoding.UTF8,
+                "application/json")
+        };
+        nextResponse.Headers.Authorization = new AuthenticationHeaderValue("Bearer", JwtTestTokenGenerator.ValidJwtToken);
+
+        using var postResponse = await Client.SendAsync(nextResponse);
+
+        // Assert
+        postResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var destination = (await postResponse.Content.ReadAsStringAsync()).Deserialize<DestinationDto>()!;
+        destination.Type.Should().Be(DestinationType.InterimThenQuestion);
+        destination.Content.Should().Be("Yes content");
+        destination.NoResultContent.Should().Be("No content");
+        destination.Question!.Id.Should().Be(question2.Id);
     }
 
     private static async Task<string?> GetProblemDetail(HttpResponseMessage res)
