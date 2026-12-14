@@ -37,7 +37,7 @@ jobs:
           node-version: 20.x
 
       - name: Run install
-        uses: borales/actions-yarn@v5
+        uses: borales/actions-yarn@v6
         with:
           cmd: install
           dir: .
